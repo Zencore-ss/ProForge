@@ -1,0 +1,43 @@
+from pathlib import Path
+
+from proforge.registry import (
+    default_registry_path,
+    discover_manifests,
+    load_registry,
+    register_project,
+    remove_project,
+)
+
+
+def test_discover_manifests_skips_build_directories(tmp_path: Path) -> None:
+    (tmp_path / "pkgforge.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "examples").mkdir()
+    (tmp_path / "examples" / "demo.pkgforge.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "build").mkdir()
+    (tmp_path / "build" / "ignored.pkgforge.json").write_text("{}", encoding="utf-8")
+
+    assert discover_manifests(tmp_path) == ["examples/demo.pkgforge.json", "pkgforge.json"]
+
+
+def test_register_and_remove(tmp_path: Path) -> None:
+    registry = tmp_path / "registry.toml"
+    project = tmp_path / "demo"
+    project.mkdir()
+    (project / ".semver-forge.toml").write_text(
+        '[project]\nname = "demo-project"\n',
+        encoding="utf-8",
+    )
+
+    info = register_project(project, registry_path=registry)
+    assert info["name"] == "demo-project"
+    assert load_registry(registry)["projects"][0]["path"] == str(project.resolve())
+
+    removed = remove_project("demo-project", registry)
+    assert removed["name"] == "demo-project"
+    assert load_registry(registry)["projects"] == []
+
+
+def test_default_registry_path_honors_override(monkeypatch, tmp_path: Path) -> None:
+    override = tmp_path / "custom.toml"
+    monkeypatch.setenv("PROFORGE_REGISTRY", str(override))
+    assert default_registry_path() == override
