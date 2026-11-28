@@ -127,7 +127,11 @@ def build_manifest(
     data = load_manifest(manifest)
     packaging = data.get("PACKAGING", {})
     configured_output = packaging.get("OUTPUT_DIRECTORY", "dist")
-    base_output = output or (manifest.parent / str(configured_output))
+    base_output = (
+        output.expanduser().resolve()
+        if output is not None
+        else manifest.parent / str(configured_output)
+    )
     results = []
 
     for selected in backends:
