@@ -90,6 +90,11 @@ def _emit(data: object, as_json: bool) -> None:
         print(json.dumps(data, indent=2, sort_keys=True, default=str))
 
 
+def _require_svf(project: dict) -> None:
+    if not project.get("svf_config"):
+        raise ProForgeError(f"project is not managed by SemVer Forge: {project['name']}")
+
+
 def _status_one(project: dict) -> dict:
     root = Path(project["path"])
     result = {
@@ -157,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command in {"version", "up"}:
             project = get_project(args.project, registry)
+            _require_svf(project)
             result = svf_next(Path(project["path"]), yes=args.yes)
             _emit({"project": project["name"], "version": result}, args.json)
             return 0
@@ -174,17 +180,18 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "update":
             project = get_project(args.project, registry)
+            _require_svf(project)
             root = Path(project["path"])
-            before = svf_check(root) if project.get("svf_config") else None
+            before = svf_check(root)
             version_result = svf_next(root, yes=args.yes)
-            after = svf_check(root) if project.get("svf_config") else None
+            after = svf_check(root)
 
             before_version = (before or {}).get("canonical", {}).get("version")
             after_version = (after or {}).get("canonical", {}).get("version")
             changed = before_version != after_version
 
             builds = []
-            if changed and not args.no_build:
+            if changed and not args.no_build and project.get("manifests"):
                 builds = build_project(
                     project,
                     manifest=args.manifest,
