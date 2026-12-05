@@ -42,7 +42,7 @@ Register a project:
 proforge register /path/to/project
 ```
 
-Registration records the project path, its `.semver-forge.toml`/legacy config when present, and discovered `pkgforge.json` or `*.pkgforge.json` manifests.
+Registration records the project path, its `.semver-forge.toml`/legacy config when present, its `.forge.toml` master config when present (the shared per-project config all forges read; it wins for the project name), and discovered `pkgforge.json` or `*.pkgforge.json` manifests.
 
 ```sh
 proforge list
