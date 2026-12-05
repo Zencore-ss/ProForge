@@ -26,6 +26,22 @@ proforge --help
 
 ProForge expects `svf` and `pkgforge` to be installed and available on `PATH`. For development or alternate installations, `PROFORGE_SVF`, `PROFORGE_PKGFORGE`, and `PROFORGE_REGISTRY` can override their executable and registry locations.
 
+## Master config
+
+ProForge owns the master config: `.forge.toml` at the project root, the shared
+per-project file that every forge reads for common package metadata. Generate it
+with:
+
+```sh
+proforge init /path/to/project
+```
+
+`init` derives `[project]` metadata (name, description, license, maintainer,
+homepage) from the project's own files such as `pyproject.toml` and refuses to
+overwrite an existing `.forge.toml`. Each forge keeps its own config
+(`.semver-forge.toml`, `pkgforge.json`) for forge-specific settings; the forges
+remain individually usable without ProForge and read `.forge.toml` when present.
+
 ## Registry
 
 The default registry is:
