@@ -18,6 +18,7 @@ from .engine import (
     svf_next,
 )
 from .errors import ProForgeError
+from .master import derive_master_config, write_master_config
 from .registry import (
     default_registry_path,
     get_project,
@@ -43,6 +44,11 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser(
+        "init", help="generate the .forge.toml master config for a project"
+    )
+    init.add_argument("path", type=Path, nargs="?", default=Path("."))
 
     register = sub.add_parser("register", help="add or refresh a project in the ProForge registry")
     register.add_argument("path", type=Path, nargs="?", default=Path("."))
@@ -124,6 +130,14 @@ def main(argv: list[str] | None = None) -> int:
     registry = args.registry or default_registry_path()
 
     try:
+        if args.command == "init":
+            target = write_master_config(args.path)
+            _emit(
+                {"created": str(target), "project": derive_master_config(args.path)},
+                args.json,
+            )
+            return 0
+
         if args.command == "register":
             info = register_project(args.path, name=args.name, registry_path=registry)
             _emit({"registered": info, "registry": str(registry)}, args.json)
