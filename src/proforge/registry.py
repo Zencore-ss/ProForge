@@ -35,16 +35,24 @@ def default_registry_path() -> Path:
     return config_home / "proforge" / "projects.toml"
 
 
-def _project_name(root: Path, svf_config: Path | None) -> str:
-    if svf_config and svf_config.is_file():
+def _config_name(path: Path | None) -> str | None:
+    if path and path.is_file():
         try:
-            data = tomllib.loads(svf_config.read_text(encoding="utf-8"))
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
             name = data.get("project", {}).get("name")
             if isinstance(name, str) and name.strip():
                 return name.strip()
         except (OSError, tomllib.TOMLDecodeError):
             pass
-    return root.name
+    return None
+
+
+def _project_name(root: Path, svf_config: Path | None, master_config: Path | None) -> str:
+    return (
+        _config_name(master_config)
+        or _config_name(svf_config)
+        or root.name
+    )
 
 
 def discover_manifests(root: Path) -> list[str]:
@@ -70,10 +78,15 @@ def inspect_project(root: Path) -> dict[str, Any]:
             svf_config = path
             break
 
+    master_config = root / ".forge.toml"
+    if not master_config.is_file():
+        master_config = None
+
     return {
-        "name": _project_name(root, svf_config),
+        "name": _project_name(root, svf_config, master_config),
         "path": str(root),
         "svf_config": str(svf_config.relative_to(root)) if svf_config else None,
+        "master_config": str(master_config.relative_to(root)) if master_config else None,
         "manifests": discover_manifests(root),
     }
 
@@ -107,7 +120,7 @@ def save_registry(data: dict[str, Any], path: Path | None = None) -> Path:
     lines = ["[registry]", f"version = {REGISTRY_VERSION}", ""]
     for project in data.get("projects", []):
         lines.append("[[projects]]")
-        for key in ("name", "path", "svf_config"):
+        for key in ("name", "path", "svf_config", "master_config"):
             value = project.get(key)
             if value is not None:
                 lines.append(f"{key} = {_toml_string(str(value))}")
