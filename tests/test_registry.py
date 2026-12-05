@@ -37,6 +37,26 @@ def test_register_and_remove(tmp_path: Path) -> None:
     assert load_registry(registry)["projects"] == []
 
 
+def test_register_records_master_config_and_prefers_its_name(tmp_path: Path) -> None:
+    registry = tmp_path / "registry.toml"
+    project = tmp_path / "demo"
+    project.mkdir()
+    (project / ".semver-forge.toml").write_text(
+        '[project]\nname = "svf-name"\n',
+        encoding="utf-8",
+    )
+    (project / ".forge.toml").write_text(
+        '[project]\nname = "master-name"\n',
+        encoding="utf-8",
+    )
+
+    info = register_project(project, registry_path=registry)
+    assert info["name"] == "master-name"
+    assert info["master_config"] == ".forge.toml"
+    saved = load_registry(registry)["projects"][0]
+    assert saved["master_config"] == ".forge.toml"
+
+
 def test_default_registry_path_honors_override(monkeypatch, tmp_path: Path) -> None:
     override = tmp_path / "custom.toml"
     monkeypatch.setenv("PROFORGE_REGISTRY", str(override))
