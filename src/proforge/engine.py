@@ -44,7 +44,7 @@ def _json_result(result: subprocess.CompletedProcess[str], engine: str) -> dict[
 
 def svf_check(root: Path) -> dict[str, Any]:
     result = _run(
-        [SVF_COMMAND, "check", "--project", str(root), "--json"],
+        [SVF_COMMAND, "--project", str(root), "--json", "check"],
         cwd=root,
         capture=True,
     )
@@ -52,7 +52,7 @@ def svf_check(root: Path) -> dict[str, Any]:
 
 
 def svf_next(root: Path, *, yes: bool) -> dict[str, Any]:
-    command = [SVF_COMMAND, "next", "--project", str(root), "--json"]
+    command = [SVF_COMMAND, "--project", str(root), "--json", "next"]
     if yes:
         command.append("--yes")
         result = _run(command, cwd=root, capture=True)
@@ -109,7 +109,24 @@ def pkg_build(manifest: Path, backend: str, output: Path) -> str:
     if result.returncode != 0:
         detail = result.stderr.strip() or result.stdout.strip() or "no diagnostic output"
         raise EngineError(f"pkgforge build failed ({result.returncode}): {detail}")
-    return result.stdout.strip()
+
+    prefix = "Built and inspected package: "
+    artifact_line = next(
+        (line[len(prefix):].strip() for line in reversed(result.stdout.splitlines())
+         if line.startswith(prefix)),
+        None,
+    )
+    if not artifact_line:
+        raise EngineError(
+            "pkgforge build succeeded but did not report a package artifact path"
+        )
+    artifact = Path(artifact_line)
+    if not artifact.is_absolute():
+        artifact = manifest.parent / artifact
+    artifact = artifact.resolve()
+    if not artifact.is_file():
+        raise EngineError(f"pkgforge reported an artifact that does not exist: {artifact}")
+    return str(artifact)
 
 
 def build_manifest(
