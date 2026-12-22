@@ -83,6 +83,16 @@ def _parser() -> argparse.ArgumentParser:
     update.add_argument("--backend", choices=("debian", "arch"))
     update.add_argument("--output", type=Path)
 
+    release = sub.add_parser(
+        "release",
+        help="build package artifacts, tag the version, push it, and publish a GitHub Release",
+    )
+    release.add_argument("project")
+    release.add_argument("--manifest", help="release one registered manifest")
+    release.add_argument("--backend", choices=("debian", "arch"))
+    release.add_argument("--output", type=Path)
+    release.add_argument("--yes", action="store_true", help="authorize the release without prompting")
+
     sub.add_parser("doctor", help="verify that the forge engines are executable")
     return parser
 
@@ -190,6 +200,18 @@ def main(argv: list[str] | None = None) -> int:
                 output=args.output,
             )
             _emit({"project": project["name"], "builds": result}, args.json)
+            return 0
+
+        if args.command == "release":
+            project = get_project(args.project, registry)
+            result = release_project(
+                project,
+                manifest=args.manifest,
+                backend=args.backend,
+                output=args.output,
+                yes=args.yes,
+            )
+            _emit(result, args.json)
             return 0
 
         if args.command == "update":
