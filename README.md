@@ -122,6 +122,24 @@ Without `--yes`, SVF retains its normal interactive authorization behavior. With
 
 `update` does not mean "run everything." It is one defined lifecycle operation. Future workflows should be added as explicit logical operations rather than turning ProForge into a wrapper around every command exposed by either engine.
 
+## Package release
+
+A package release is one operation owned by ProForge:
+
+```sh
+proforge release my-project
+proforge release my-project --yes
+proforge release my-project --backend debian
+```
+
+The command reads the canonical version from SVF, synchronizes configured version targets, and asks SVF to bring the changelog's `[Unreleased]` section up to date. When a previous versioned changelog entry exists, that unreleased section supplies the release notes. For a project's first release, all existing changelog entries are included.
+
+ProForge then validates each selected manifest's version against the canonical SVF version, builds packages through PKGForge, and requires real artifact files before it creates a tag. Only after a successful build does it finalize and commit the changelog, create the matching Git tag, push the tag to `origin`, and publish a GitHub Release with the package artifacts attached.
+
+A missing artifact, failed build, version mismatch, missing `gh` executable, unauthenticated GitHub CLI, missing `origin` remote, or dirty starting working tree stops the release. A tag by itself is not reported as a completed package release.
+
+The release workflow requires Git, SVF, PKGForge, and the authenticated GitHub CLI (`gh`). Package releases are supported for the Debian and Arch backends currently integrated by ProForge.
+
 ## Design boundary
 
 ```text
@@ -159,5 +177,5 @@ The initial test suite covers the persistent registry and project discovery. Eng
 
 - CLI orchestration and registry: initial implementation.
 - Richer project/package status and artifact history.
-- Explicit release lifecycle operations.
+- Combined package release through SVF, PKGForge, Git, and GitHub.
 - TUI on top of the same orchestration API.
