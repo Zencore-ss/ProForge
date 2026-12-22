@@ -157,11 +157,11 @@ The release workflow requires Git, SVF, PKGForge, and the authenticated GitHub C
           +-------------+       +-------------+
 ```
 
-SVF owns version synchronization and release-version state.
+SVF owns canonical version selection, version synchronization, and changelog maintenance.
 
 PGF owns package metadata, manifests, generation, native package construction, and artifact inspection.
 
-ProForge owns the relationship and workflow between them.
+ProForge owns the relationship and workflow between them, including Git tagging and GitHub package-release publication.
 
 That separation is deliberate. If an SVF or PGF feature changes the integration contract, ProForge should be updated with it. If a feature is internal to an engine and does not affect orchestration, ProForge should not grow needless coupling.
 
