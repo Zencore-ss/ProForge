@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Combined package release orchestration through SVF, PKGForge, Git, and GitHub.
+
 All notable changes to ProForge are documented here.
 
 ## [0.1.0] - 2026-11-28
