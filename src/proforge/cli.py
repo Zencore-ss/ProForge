@@ -19,6 +19,7 @@ from .engine import (
 )
 from .errors import ProForgeError
 from .master import derive_master_config, write_master_config
+from .release import release_project
 from .registry import (
     default_registry_path,
     get_project,
