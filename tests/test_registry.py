@@ -61,3 +61,17 @@ def test_default_registry_path_honors_override(monkeypatch, tmp_path: Path) -> N
     override = tmp_path / "custom.toml"
     monkeypatch.setenv("PROFORGE_REGISTRY", str(override))
     assert default_registry_path() == override
+
+
+def test_register_discovers_toml_and_legacy_manifests(tmp_path):
+    (tmp_path / "pkgforge.toml").touch()
+    (tmp_path / "pyproject.toml").touch()
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist/ignored.pkgforge.toml").touch()
+    (tmp_path / "demo.pkgforge.toml").touch()
+    (tmp_path / "legacy.pkgforge.json").touch()
+    registry = tmp_path / "registry.toml"
+    register_project(tmp_path, registry_path=registry)
+    assert load_registry(registry)["projects"][0]["manifests"] == [
+        "demo.pkgforge.toml", "legacy.pkgforge.json", "pkgforge.toml"
+    ]

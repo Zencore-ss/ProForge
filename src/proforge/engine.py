@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tomllib
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -66,11 +67,12 @@ def svf_next(root: Path, *, yes: bool) -> dict[str, Any]:
 
 def load_manifest(path: Path) -> dict[str, Any]:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        text = path.read_text(encoding="utf-8")
+        data = tomllib.loads(text) if path.suffix.lower() == ".toml" else json.loads(text)
+    except (OSError, ValueError) as exc:
         raise EngineError(f"cannot read pkgForge manifest {path}: {exc}") from exc
     if not isinstance(data, dict):
-        raise EngineError(f"pkgForge manifest must contain a JSON object: {path}")
+        raise EngineError(f"pkgForge manifest must contain a mapping: {path}")
     return data
 
 

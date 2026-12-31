@@ -11,6 +11,8 @@ from typing import Any
 from .errors import RegistryError
 
 REGISTRY_VERSION = 1
+MANIFEST_NAMES = ("pkgforge.toml", "pkgforge.json")
+MANIFEST_SUFFIXES = tuple("." + name for name in MANIFEST_NAMES)
 SKIP_DIRS = {
     ".git",
     ".hg",
@@ -61,7 +63,7 @@ def discover_manifests(root: Path) -> list[str]:
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         base = Path(current)
         for filename in filenames:
-            if filename == "pkgforge.json" or filename.endswith(".pkgforge.json"):
+            if filename in MANIFEST_NAMES or filename.endswith(MANIFEST_SUFFIXES):
                 found.append(str((base / filename).relative_to(root)))
     return sorted(set(found))
 

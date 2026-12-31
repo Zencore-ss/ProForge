@@ -39,7 +39,7 @@ proforge init /path/to/project
 `init` derives `[project]` metadata (name, description, license, maintainer,
 homepage) from the project's own files such as `pyproject.toml` and refuses to
 overwrite an existing `.forge.toml`. Each forge keeps its own config
-(`.semver-forge.toml`, `pkgforge.json`) for forge-specific settings; the forges
+(`.semver-forge.toml`, `pkgforge.toml`) for forge-specific settings; the forges
 remain individually usable without ProForge and read `.forge.toml` when present.
 
 ## Registry
@@ -58,7 +58,7 @@ Register a project:
 proforge register /path/to/project
 ```
 
-Registration records the project path, its `.semver-forge.toml`/legacy config when present, its `.forge.toml` master config when present (the shared per-project config all forges read; it wins for the project name), and discovered `pkgforge.json` or `*.pkgforge.json` manifests.
+Registration records the project path, its `.semver-forge.toml`/legacy config when present, its `.forge.toml` master config when present (the shared per-project config all forges read; it wins for the project name), and discovered `pkgforge.toml` or `*.pkgforge.toml` manifests. Legacy JSON equivalents also work. Run `proforge register .` again after adding or renaming manifests. Select one with `--manifest` if the project includes multiple examples or formats.
 
 ```sh
 proforge list
@@ -89,7 +89,7 @@ ProForge delegates package construction to PGF:
 ```sh
 proforge build my-project
 proforge build my-project --backend debian
-proforge build my-project --manifest packaging/example.pkgforge.json
+proforge build my-project --manifest packaging/example.pkgforge.toml
 ```
 
 Only PGF-supported native build backends are invoked by the initial integration: Debian and Arch. Other PGF targets remain PGF-owned and are not falsely treated as buildable by ProForge.
