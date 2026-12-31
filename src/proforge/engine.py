@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any, Sequence
@@ -26,7 +27,8 @@ def _run(
             list(command),
             cwd=cwd,
             text=True,
-            capture_output=capture,
+            stdout=subprocess.PIPE if capture else sys.stderr,
+            stderr=subprocess.PIPE if capture else None,
             check=False,
         )
     except OSError as exc:
@@ -38,7 +40,15 @@ def _json_result(result: subprocess.CompletedProcess[str], engine: str) -> dict[
         detail = result.stderr.strip() or result.stdout.strip() or "no diagnostic output"
         raise EngineError(f"{engine} failed ({result.returncode}): {detail}")
     try:
-        return json.loads(result.stdout)
+        payload = result.stdout
+        # SVF prints its write plan before the JSON object, even with --yes.
+        if engine == "svf next":
+            while payload.startswith("SVF will "):
+                payload = payload.partition("\n")[2]
+        data = json.loads(payload)
+        if not isinstance(data, dict):
+            raise EngineError(f"{engine} did not return a JSON object")
+        return data
     except json.JSONDecodeError as exc:
         raise EngineError(f"{engine} returned invalid JSON: {exc}") from exc
 

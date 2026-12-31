@@ -22,3 +22,21 @@ def test_invalid_toml_reports_path(tmp_path):
     path.write_text("[")
     with pytest.raises(EngineError, match="pkgforge.toml"):
         engine.load_manifest(path)
+
+
+def test_svf_next_reads_json_after_write_plan(tmp_path, monkeypatch):
+    def run(command, *, cwd, capture):
+        assert capture and "--yes" in command
+        return engine.subprocess.CompletedProcess(
+            command, 0, 'SVF will update the project.\nSVF will update targets.\n{"next":"1.2.3"}'
+        )
+
+    monkeypatch.setattr(engine, "_run", run)
+    assert engine.svf_next(tmp_path, yes=True) == {"next": "1.2.3"}
+
+
+@pytest.mark.parametrize("code,output", [(0, "invalid"), (1, "{}"), (0, "[]")])
+def test_svf_failure_is_not_a_success(code, output):
+    result = engine.subprocess.CompletedProcess([], code, output, "failed")
+    with pytest.raises(EngineError):
+        engine._json_result(result, "svf next")

@@ -99,7 +99,7 @@ Only PGF-supported native build backends are invoked by the initial integration:
 The first meaningful orchestration workflow is:
 
 ```text
-SVF status
+SVF check
     |
 SVF next
     |
@@ -115,7 +115,7 @@ Run it with:
 ```sh
 proforge update my-project
 proforge update my-project --yes
-proforge update my-project --yes --json
+proforge --json update my-project --yes
 ```
 
 Without `--yes`, SVF retains its normal interactive authorization behavior. With `--yes`, the workflow is suitable for scripts and automation.
