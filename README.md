@@ -4,6 +4,17 @@ ProForge is the integration and orchestration layer between **SemVer Forge (SVF)
 
 SVF and PGF remain independent engines. They do not import or depend on ProForge. ProForge knows about both and coordinates them as a higher-level project control center.
 
+## Terminal output
+
+Run `proforge list` for names or `proforge status` for versions, sync issues and
+package validation. Use `proforge --verbose status` for paths and individual checks.
+Color is automatic on terminals. Set `NO_COLOR=1` to disable it.
+
+Put global flags before the command. Use `proforge --json status` for the full
+report in scripts. Use `--debug` for diagnostics on stderr. Interactive SVF
+prompts stay on stderr. With `version` or `up`, SVF returns structured version
+details to ProForge only when writes are preauthorized with `--yes`.
+
 ## What ProForge owns
 
 - A local registry of projects managed by SVF.

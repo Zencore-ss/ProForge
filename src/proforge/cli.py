@@ -19,6 +19,7 @@ from .engine import (
 )
 from .errors import ProForgeError
 from .master import derive_master_config, write_master_config
+from .output import render
 from .registry import (
     default_registry_path,
     get_project,
@@ -87,15 +88,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _emit(data: object, as_json: bool) -> None:
-    if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, default=str))
-    elif isinstance(data, str):
-        print(data)
-    else:
-        print(json.dumps(data, indent=2, sort_keys=True, default=str))
-
-
 def _require_svf(project: dict) -> None:
     if not project.get("svf_config"):
         raise ProForgeError(f"project is not managed by SemVer Forge: {project['name']}")
@@ -129,34 +121,42 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     registry = args.registry or default_registry_path()
 
+    def emit(data: dict) -> None:
+        if args.json:
+            print(json.dumps(data, indent=2, sort_keys=True, default=str))
+        else:
+            print(render(args.command, data, verbose=args.verbose))
+
+    if args.debug:
+        print(f"proforge {args.command}  registry={registry}", file=sys.stderr)
+
     try:
         if args.command == "init":
             target = write_master_config(args.path)
-            _emit(
+            emit(
                 {"created": str(target), "project": derive_master_config(args.path)},
-                args.json,
             )
             return 0
 
         if args.command == "register":
             info = register_project(args.path, name=args.name, registry_path=registry)
-            _emit({"registered": info, "registry": str(registry)}, args.json)
+            emit({"registered": info, "registry": str(registry)})
             return 0
 
         if args.command == "list":
             data = load_registry(registry)
-            _emit({"registry": str(registry), "projects": data["projects"]}, args.json)
+            emit({"registry": str(registry), "projects": data["projects"]})
             return 0
 
         if args.command == "remove":
             removed = remove_project(args.project, registry)
-            _emit({"removed": removed, "registry": str(registry)}, args.json)
+            emit({"removed": removed, "registry": str(registry)})
             return 0
 
         if args.command == "status":
             if args.project:
                 project = get_project(args.project, registry)
-                _emit(_status_one(project), args.json)
+                emit(_status_one(project))
             else:
                 data = load_registry(registry)
                 results = []
@@ -171,14 +171,14 @@ def main(argv: list[str] | None = None) -> int:
                                 "error": str(exc),
                             }
                         )
-                _emit({"registry": str(registry), "projects": results}, args.json)
+                emit({"registry": str(registry), "projects": results})
             return 0
 
         if args.command in {"version", "up"}:
             project = get_project(args.project, registry)
             _require_svf(project)
             result = svf_next(Path(project["path"]), yes=args.yes)
-            _emit({"project": project["name"], "version": result}, args.json)
+            emit({"project": project["name"], "version": result})
             return 0
 
         if args.command == "build":
@@ -189,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
                 backend=args.backend,
                 output=args.output,
             )
-            _emit({"project": project["name"], "builds": result}, args.json)
+            emit({"project": project["name"], "builds": result})
             return 0
 
         if args.command == "update":
@@ -213,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
                     output=args.output,
                 )
 
-            _emit(
+            emit(
                 {
                     "project": project["name"],
                     "version": {
@@ -224,7 +224,6 @@ def main(argv: list[str] | None = None) -> int:
                     },
                     "builds": builds,
                 },
-                args.json,
             )
             return 0
 
@@ -234,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
                 "pkgforge": shutil.which(PKGFORGE_COMMAND),
                 "registry": str(registry),
             }
-            _emit(report, args.json)
+            emit(report)
             return 0 if report["svf"] and report["pkgforge"] else 1
 
         _parser().error("unhandled command")

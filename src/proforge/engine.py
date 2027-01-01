@@ -63,9 +63,9 @@ def svf_check(root: Path) -> dict[str, Any]:
 
 
 def svf_next(root: Path, *, yes: bool) -> dict[str, Any]:
-    command = [SVF_COMMAND, "next", "--project", str(root), "--json"]
+    command = [SVF_COMMAND, "next", "--project", str(root)]
     if yes:
-        command.append("--yes")
+        command.extend(["--json", "--yes"])
         result = _run(command, cwd=root, capture=True)
         return _json_result(result, "svf next")
 
