@@ -202,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
 
             before_version = (before or {}).get("canonical", {}).get("version")
             after_version = (after or {}).get("canonical", {}).get("version")
+            if not after_version:
+                raise ProForgeError("SVF did not report a canonical version after next")
             changed = before_version != after_version
 
             builds = []
@@ -211,6 +213,7 @@ def main(argv: list[str] | None = None) -> int:
                     manifest=args.manifest,
                     backend=args.backend,
                     output=args.output,
+                    expected_version=after_version,
                 )
 
             emit(

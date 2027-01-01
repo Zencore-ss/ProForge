@@ -53,6 +53,44 @@ overwrite an existing `.forge.toml`. Each forge keeps its own config
 (`.semver-forge.toml`, `pkgforge.toml`) for forge-specific settings; the forges
 remain individually usable without ProForge and read `.forge.toml` when present.
 
+## Connecting a project to both engines
+
+Start in the project root. Create only the files you need. Check existing files
+first, especially if you already have a legacy JSON manifest.
+
+| Command | What it does |
+| --- | --- |
+| `proforge init .` | Creates shared metadata in `.forge.toml`. |
+| `svf init` | Sets up version tracking in `.semver-forge.toml`. |
+| `pkgforge init` | Writes a starter `pkgforge.toml` from current project metadata. |
+| `pkgforge validate pkgforge.toml` | Checks the saved manifest against schema and semantic rules. |
+| `svf sync --discover` | Registers recognized targets and writes the canonical version to them. |
+| `proforge register .` | Records the project and its manifest paths in the registry. |
+| `proforge status .` | Checks SVF state and validates registered manifests with pkgForge. |
+
+Review the starter before building. For Termux use `[TARGETS.DEBIAN]` with
+`PROFILE = "termux"`, set `FILES_DIR` relative to the manifest and list the files
+to package in `[[TARGETS.DEBIAN.DATA_FILES]]`. Map runtime dependencies to
+native package names. The Debian backend handles both Debian and Termux.
+`pkgforge generate pkgforge.toml --backend debian --output generated` produces
+definitions for review. `proforge build . --manifest pkgforge.toml --backend debian`
+runs validation and the native build, which requires the platform builder.
+A standalone YAML recipe for `termux-create-package` is a separate build path.
+
+Registration and version synchronization are separate. SVF recognizes the exact
+filename `pkgforge.toml` during discovery. For a named manifest, add an entry
+like this to the existing `[sync].targets` array and run `svf sync`:
+
+```toml
+{ type = "toml", file = "packaging/app.pkgforge.toml", key = "PROJECT.VERSION" }
+```
+
+Commit the reviewed project changes before running `proforge update .`.
+When SVF advances the version, ProForge checks every selected manifest against
+the new version before starting any build. A mismatch stops packaging. SVF's
+changes remain on disk. Correct the sync targets, run `svf sync`, and retry
+with `proforge build` because a second update may see no new commits.
+
 ## Registry
 
 The default registry is:

@@ -40,3 +40,12 @@ def test_svf_failure_is_not_a_success(code, output):
     result = engine.subprocess.CompletedProcess([], code, output, "failed")
     with pytest.raises(EngineError):
         engine._json_result(result, "svf next")
+
+
+def test_update_checks_all_versions_before_building(tmp_path, monkeypatch):
+    (tmp_path / "pkgforge.toml").write_text('[PROJECT]\nVERSION = "1.1.0"')
+    (tmp_path / "old.pkgforge.json").write_text('{"PROJECT":{"VERSION":"1.0.0"}}')
+    project = {"path": tmp_path, "manifests": ["pkgforge.toml", "old.pkgforge.json"]}
+    monkeypatch.setattr(engine, "build_manifest", lambda *a, **kw: pytest.fail("stale build"))
+    with pytest.raises(EngineError, match="old.pkgforge.json"):
+        engine.build_project(project, expected_version="1.1.0")

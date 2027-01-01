@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0]
+
+### Features
+
+- summarize forge results by default and reserve JSON for --json (c60ad965)
+- discover and build pkgForge TOML manifests (95c33677)
+
+### Fixes
+
+- parse SVF next results after write notices and isolate prompts (0be8bc0a)
+
+### Maintenance
+
+- bump ProForge to 0.2.0 (afce2146)
+
+
 ## [0.2.0]
 
 ### Features

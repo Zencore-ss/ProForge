@@ -170,6 +170,7 @@ def build_project(
     manifest: str | None = None,
     backend: str | None = None,
     output: Path | None = None,
+    expected_version: str | None = None,
 ) -> list[dict[str, Any]]:
     root = Path(project["path"])
     manifests = project.get("manifests", [])
@@ -177,13 +178,25 @@ def build_project(
     if not selected:
         raise EngineError(f"project has no registered pkgForge manifests: {project['name']}")
 
-    results: list[dict[str, Any]] = []
+    paths = []
     for relative in selected:
         manifest_path = Path(relative)
         if not manifest_path.is_absolute():
             manifest_path = root / manifest_path
         if not manifest_path.is_file():
             raise EngineError(f"pkgForge manifest does not exist: {manifest_path}")
+        if expected_version is not None:
+            metadata = load_manifest(manifest_path).get("PROJECT")
+            actual = metadata.get("VERSION") if isinstance(metadata, dict) else None
+            if actual != expected_version:
+                raise EngineError(
+                    f"SVF advanced to {expected_version}, but {relative} has PROJECT.VERSION "
+                    f"{actual!r}. Check [sync].targets, run svf sync, then proforge build."
+                )
+        paths.append(manifest_path)
+
+    results: list[dict[str, Any]] = []
+    for manifest_path in paths:
         results.extend(
             build_manifest(
                 manifest_path,
